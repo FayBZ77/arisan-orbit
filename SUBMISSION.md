@@ -44,14 +44,14 @@ Why Stellar: near-zero fees make small weekly contributions viable, 5-second fin
 
 ## Links to fill in the form
 
-- GitHub repo: (public repo URL — see README)
+- GitHub repo: https://github.com/FayBZ77/arisan-orbit
 - Contract ID (testnet): `CCDF6MUSKCX5JKA6X43ZRYPERS5XC6RXE5M26L63YIQJDGJXLPCJJ76B`
 - Explorer: https://stellar.expert/explorer/testnet/contract/CCDF6MUSKCX5JKA6X43ZRYPERS5XC6RXE5M26L63YIQJDGJXLPCJJ76B
 - Demo video: optional — not recorded yet (screen-record `npm run demo` + frontend if wanted)
 
 ## Checklist before submitting
 
-- [ ] Repo public, README renders, no secrets in history (`.demo-keys.json` gitignored)
+- [x] Repo public, README renders, no secrets in history (`.demo-keys.json` gitignored)
 - [ ] DoraHacks account (Fachri) + register for the hackathon
 - [ ] Paste description, add repo + contract links
 - [ ] Optional: 60–90s demo video
