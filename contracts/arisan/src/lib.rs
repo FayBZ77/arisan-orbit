@@ -23,6 +23,9 @@ use soroban_sdk::{
 
 /// Maximum members per circle (keeps payout/refund loops bounded).
 const MAX_MEMBERS: u32 = 50;
+/// Round length bounds: 1 hour to 30 days (below TTL horizon).
+const MIN_ROUND_SECS: u64 = 3_600;
+const MAX_ROUND_SECS: u64 = 2_592_000;
 /// ~30 days of ledgers (5s/ledger) — storage rent horizon extended on writes.
 const TTL_EXTEND_TO: u32 = 518_400;
 const TTL_THRESHOLD: u32 = 100_000;
@@ -125,14 +128,14 @@ impl ArisanContract {
         round_secs: u64,
     ) -> Result<u64, Error> {
         organizer.require_auth();
-        if contribution <= 0 {
+        if contribution <= 0 || contribution > i128::MAX / members.len() as i128 {
             return Err(Error::InvalidContribution);
         }
         let n = members.len();
         if n < 2 || n > MAX_MEMBERS {
             return Err(Error::InvalidMemberCount);
         }
-        if round_secs == 0 {
+        if !(MIN_ROUND_SECS..=MAX_ROUND_SECS).contains(&round_secs) {
             return Err(Error::InvalidRoundDuration);
         }
         let mut organizer_is_member = false;
@@ -157,7 +160,7 @@ impl ArisanContract {
             contribution,
             members,
             round: 0,
-            deadline: env.ledger().timestamp() + round_secs,
+            deadline: env.ledger().timestamp().checked_add(round_secs).ok_or(Error::InvalidRoundDuration)?,
             round_secs,
             status: Status::Active,
         };
@@ -191,18 +194,25 @@ impl ArisanContract {
         if !circle.members.contains(&member) {
             return Err(Error::NotMember);
         }
+        if env.ledger().timestamp() > circle.deadline {
+            return Err(Error::DeadlineNotReached);
+        }
         let paid_key = DataKey::Paid(circle_id, circle.round, member.clone());
         if env.storage().persistent().has(&paid_key) {
             return Err(Error::AlreadyPaid);
         }
+        // Effects before interaction (reentrant-token safety); a trapping
+        // transfer rolls the whole tx back, including this flag.
+        env.storage().persistent().set(&paid_key, &true);
+        env.storage().persistent().extend_ttl(
+            &DataKey::Circle(circle_id), TTL_THRESHOLD, TTL_EXTEND_TO);
+        env.storage().instance().extend_ttl(TTL_THRESHOLD, TTL_EXTEND_TO);
 
         token::Client::new(&env, &circle.token).transfer(
             &member,
             &env.current_contract_address(),
             &circle.contribution,
         );
-
-        env.storage().persistent().set(&paid_key, &true);
         env.storage()
             .persistent()
             .extend_ttl(&paid_key, TTL_THRESHOLD, TTL_EXTEND_TO);
@@ -234,7 +244,7 @@ impl ArisanContract {
         if circle.round >= circle.members.len() {
             circle.status = Status::Completed;
         } else {
-            circle.deadline = env.ledger().timestamp() + circle.round_secs;
+            circle.deadline = env.ledger().timestamp().saturating_add(circle.round_secs);
         }
         Self::save(&env, circle_id, &circle);
 
@@ -521,6 +531,17 @@ mod test {
     }
 
     #[test]
+    fn contribute_after_deadline_rejected() {
+        let s = setup(2, 1_000);
+        let id = s.client.create_circle(
+            &s.members.get(0).unwrap(), &s.token, &100, &s.members, &3_600);
+        s.env.ledger().with_mut(|l| l.timestamp += 3_601);
+        assert_eq!(
+            s.client.try_contribute(&id, &s.members.get(0).unwrap()),
+            Err(Ok(Error::DeadlineNotReached)));
+    }
+
+    #[test]
     fn create_validation() {
         let s = setup(2, 1_000);
         let m0 = s.members.get(0).unwrap();
@@ -528,12 +549,12 @@ mod test {
 
         assert_eq!(
             s.client
-                .try_create_circle(&m0, &s.token, &0, &s.members, &100),
+                .try_create_circle(&m0, &s.token, &0, &s.members, &3_600),
             Err(Ok(Error::InvalidContribution))
         );
         assert_eq!(
             s.client
-                .try_create_circle(&m0, &s.token, &100, &vec![&s.env, m0.clone()], &100),
+                .try_create_circle(&m0, &s.token, &100, &vec![&s.env, m0.clone()], &3_600),
             Err(Ok(Error::InvalidMemberCount))
         );
         assert_eq!(
@@ -542,14 +563,14 @@ mod test {
                 &s.token,
                 &100,
                 &vec![&s.env, m0.clone(), m0.clone()],
-                &100
+                &3_600
             ),
             Err(Ok(Error::DuplicateMember))
         );
         let outsider = Address::generate(&s.env);
         assert_eq!(
             s.client
-                .try_create_circle(&outsider, &s.token, &100, &s.members, &100),
+                .try_create_circle(&outsider, &s.token, &100, &s.members, &3_600),
             Err(Ok(Error::OrganizerNotMember))
         );
         assert_eq!(

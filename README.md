@@ -48,7 +48,7 @@ Contract API (`contracts/arisan/src/lib.rs`):
 ## Testnet deployment
 
 <!-- DEPLOYMENT:START -->
-- Contract: [`CCDF6MUSKCX5JKA6X43ZRYPERS5XC6RXE5M26L63YIQJDGJXLPCJJ76B`](https://stellar.expert/explorer/testnet/contract/CCDF6MUSKCX5JKA6X43ZRYPERS5XC6RXE5M26L63YIQJDGJXLPCJJ76B)
+- Contract: [`CBZYJVQVMJ3PSYN6AQLT4DUV64EKF2IHWXW2VLZ5LYMEGDGJPTTAKMBG`](https://stellar.expert/explorer/testnet/contract/CBZYJVQVMJ3PSYN6AQLT4DUV64EKF2IHWXW2VLZ5LYMEGDGJPTTAKMBG)
 - Demo circle #0: 3 members × 1 XLM/round, 3 rounds, status **Completed** —
   every member received the 3 XLM pot exactly once.
 - Full transaction list (deploy, create, 9 contributions, 3 payouts):
@@ -93,6 +93,14 @@ balances from Horizon.
   refunds and cancels rather than carrying on without the missing member.
 - The demo uses native XLM on testnet; mainnet/stablecoin use needs the
   usual audit + legal review for pooled savings products.
+- Supported tokens: native XLM / honest SAC or SEP-41 tokens only.
+  Fee-on-transfer, rebasing, pausable or blacklist tokens are NOT supported:
+  a winner whose trustline is closed/frozen can block that round's payout
+  (pull-payment claims are the planned v2 fix). Always verify the token
+  address, member list and round length before contributing — members do
+  not consent on-chain at creation, the organizer sets payout order, and
+  an early winner can still default in later rounds (inherent ROSCA risk;
+  refunds only cover the current round).
 
 ## License
 

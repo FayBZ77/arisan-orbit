@@ -1,7 +1,7 @@
 # DoraHacks submission draft — Stellar Hacks: Full Orbit
 
 Deadline: **29 Dec 2026, 20:00 UTC** · Submit at https://dorahacks.io/hackathon/stellar-hacks-full-orbit
-Status: DRAFT — not submitted yet. Needs Fachri's DoraHacks account to submit.
+Status: DRAFT — not submitted yet. Submit with Arief DoraHacks account (Fachri instruction 2026-12-20: pake arief aja).
 
 ---
 
@@ -32,8 +32,8 @@ ArisanOrbit moves the pot into a Soroban smart contract on Stellar:
 
 What's built and verified:
 - Soroban contract (Rust, soroban-sdk 30) with typed errors, events, bounded member count (2–50), duplicate/organizer validation, and storage TTL extension.
-- 5 unit tests passing: full 3-member rotation (everyone nets zero), double-pay / non-member / early-payout rejection, expired under-funded round refunds everyone, fully-funded round cannot be refunded, creation validation.
-- Live on Stellar testnet: contract CCDF6MUSKCX5JKA6X43ZRYPERS5XC6RXE5M26L63YIQJDGJXLPCJJ76B. Demo circle #0 ran all 3 rounds on-chain (3 members × 1 XLM): 9 contributions + 3 payouts, winners rotating A → B → C exactly as predetermined. All transaction hashes are listed in DEPLOYMENT.md in the repo.
+- 6 unit tests passing: full 3-member rotation (everyone nets zero), double-pay / non-member / early-payout rejection, expired under-funded round refunds everyone, fully-funded round cannot be refunded, contribute-after-deadline rejection, creation validation.
+- Live on Stellar testnet: contract CBZYJVQVMJ3PSYN6AQLT4DUV64EKF2IHWXW2VLZ5LYMEGDGJPTTAKMBG. Demo circle #0 ran all 3 rounds on-chain (3 members × 1 XLM): 9 contributions + 3 payouts, winners rotating A → B → C exactly as predetermined. All transaction hashes are listed in DEPLOYMENT.md in the repo.
 - One-command reproduction: stellar contract build && npm install && npm run demo (creates Friendbot-funded throwaway accounts, deploys, runs a full circle, prints tx hashes). No real funds needed.
 - Dependency-free static frontend showing the live testnet circle members and balances from Horizon.
 
@@ -45,14 +45,14 @@ Why Stellar: near-zero fees make small weekly contributions viable, 5-second fin
 ## Links to fill in the form
 
 - GitHub repo: https://github.com/FayBZ77/arisan-orbit
-- Contract ID (testnet): `CCDF6MUSKCX5JKA6X43ZRYPERS5XC6RXE5M26L63YIQJDGJXLPCJJ76B`
-- Explorer: https://stellar.expert/explorer/testnet/contract/CCDF6MUSKCX5JKA6X43ZRYPERS5XC6RXE5M26L63YIQJDGJXLPCJJ76B
+- Contract ID (testnet): `CBZYJVQVMJ3PSYN6AQLT4DUV64EKF2IHWXW2VLZ5LYMEGDGJPTTAKMBG`
+- Explorer: https://stellar.expert/explorer/testnet/contract/CBZYJVQVMJ3PSYN6AQLT4DUV64EKF2IHWXW2VLZ5LYMEGDGJPTTAKMBG
 - Demo video: optional — not recorded yet (screen-record `npm run demo` + frontend if wanted)
 
 ## Checklist before submitting
 
 - [x] Repo public, README renders, no secrets in history (`.demo-keys.json` gitignored)
-- [ ] DoraHacks account (Fachri) + register for the hackathon
+- [ ] DoraHacks account (Arief) + register for the hackathon
 - [ ] Paste description, add repo + contract links
 - [ ] Optional: 60–90s demo video
 - [ ] Submit before 29 Dec 2026 20:00 UTC
