@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ArisanOrbit — rotating savings on Stellar</title>
+<style>
+  body{font-family:system-ui,sans-serif;max-width:760px;margin:2rem auto;padding:0 1rem;line-height:1.55;color:#14141f}
+  h1{margin-bottom:.2rem}.sub{color:#555;margin-top:0}
+  .card{border:1px solid #ddd;border-radius:12px;padding:1rem 1.2rem;margin:1rem 0}
+  code{word-break:break-all;background:#f4f4f8;padding:.1rem .3rem;border-radius:4px}
+  table{width:100%;border-collapse:collapse}td,th{padding:.4rem;border-bottom:1px solid #eee;text-align:left}
+  .ok{color:#0a7d33;font-weight:600}
+</style>
+</head>
+<body>
+<h1>🪐 ArisanOrbit</h1>
+<p class="sub">Rotating savings circles (arisan / ROSCA) escrowed on Stellar Soroban.
+No organizer holds the money: contributions go into contract escrow, the pot pays
+out to a predetermined rotating winner, and an under-funded round refunds everyone.</p>
+
+<div class="card">
+  <h2>Live testnet circle</h2>
+  <p>Contract: <code id="contract">CCDF6MUSKCX5JKA6X43ZRYPERS5XC6RXE5M26L63YIQJDGJXLPCJJ76B</code><br>
+  <a id="explorer" href="#">View on stellar.expert ↗</a></p>
+  <p>Demo circle #0: 3 members × 1 XLM per round, 3 rounds —
+     every member receives the 3 XLM pot exactly once.</p>
+  <table>
+    <thead><tr><th>Member</th><th>Address</th><th>XLM balance (live, Horizon)</th></tr></thead>
+    <tbody id="members"></tbody>
+  </table>
+  <p id="circle">Loading circle state from Soroban RPC…</p>
+  <p id="status">Loading balances…</p>
+</div>
+
+<div class="card">
+  <h2>How a round works</h2>
+  <ol>
+    <li>Organizer creates a circle: members, token, contribution, round length.</li>
+    <li>Each member calls <code>contribute()</code> — funds move into escrow.</li>
+    <li>Anyone calls <code>payout()</code> once fully funded; pot goes to
+        <code>members[round]</code>.</li>
+    <li>Under-funded past the deadline? Anyone calls
+        <code>refund_expired()</code> and every contributor is made whole.</li>
+  </ol>
+  <p>Source, tests and a one-command testnet demo are in the repo README.</p>
+</div>
+
+<script type="module">
+const CONTRACT = "CCDF6MUSKCX5JKA6X43ZRYPERS5XC6RXE5M26L63YIQJDGJXLPCJJ76B";
+const MEMBERS = [
+  ["A (organizer, round 0 winner)", "GCAC2WSMURMI537FANIK7QXUPCZHI6OKBEEJVFXODBIDCMBSWWZBFJCE"],
+  ["B (round 1 winner)", "GAH2WFTEOQ2HPL5GBCVEQPKIBQVHKPR5US4GWN7M3CNIDU6C4DEJ4JVY"],
+  ["C (round 2 winner)", "GBAGQE44EJCWM742LE4WMMDYNTZR5ICG4HMYPJ3TN44A5VPEYZP4ZTSG"],
+];
+document.getElementById("explorer").href =
+  "https://stellar.expert/explorer/testnet/contract/" + CONTRACT;
+
+async function balance(addr) {
+  const r = await fetch("https://horizon-testnet.stellar.org/accounts/" + addr);
+  if (!r.ok) throw new Error("Horizon " + r.status);
+  const j = await r.json();
+  const xlm = j.balances.find(b => b.asset_type === "native");
+  return xlm ? Number(xlm.balance).toLocaleString(undefined,{maximumFractionDigits:4}) + " XLM" : "—";
+}
+async function circleState() {
+  const S = await import("https://cdn.jsdelivr.net/npm/@stellar/stellar-sdk@17.5.0/+esm");
+  const srv = new S.rpc.Server("https://soroban-testnet.stellar.org");
+  const acct = await srv.getAccount(MEMBERS[0][1]);
+  const tx = new S.TransactionBuilder(acct,{fee:"100",networkPassphrase:S.Networks.TESTNET})
+    .addOperation(S.Operation.invokeContractFunction({contract:CONTRACT,function:"get_circle",
+      args:[S.nativeToScVal(0n,{type:"u64"})]}))
+    .setTimeout(30).build();
+  const sim = await srv.simulateTransaction(tx);
+  if (S.rpc.Api.isSimulationError(sim)) throw new Error(sim.error);
+  return S.scValToNative(sim.result.retval);
+}
+(async () => {
+  try {
+    const c = await circleState();
+    document.getElementById("circle").innerHTML =
+      '<span class="ok">●</span> Circle #0 on-chain: status <b>' + c.status[0] +
+      '</b>, round ' + c.round + '/' + c.members.length +
+      ', contribution ' + (Number(c.contribution)/1e7) + ' XLM/member/round (Soroban RPC simulate, read-only).';
+  } catch (e) {
+    document.getElementById("circle").textContent = "Circle state unavailable: " + e.message;
+  }
+  const tb = document.getElementById("members");
+  let ok = 0;
+  for (const [name, addr] of MEMBERS) {
+    const tr = document.createElement("tr");
+    let bal = "—";
+    try { bal = await balance(addr); ok++; } catch (e) {}
+    tr.innerHTML = `<td>${name}</td><td><code>${addr.slice(0,8)}…${addr.slice(-6)}</code></td><td>${bal}</td>`;
+    tb.appendChild(tr);
+  }
+  document.getElementById("status").innerHTML = ok
+    ? '<span class="ok">●</span> Balances fetched live from Stellar testnet Horizon.'
+    : "Balances unavailable (Horizon unreachable).";
+})();
+</script>
+</body>
+</html>

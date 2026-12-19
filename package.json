@@ -1,0 +1,1 @@
+{"dependencies":{"@stellar/stellar-sdk":"^17.5.0"},"description":"Testnet end-to-end demo for ArisanOrbit (throwaway accounts, Friendbot-funded)","name":"arisan-orbit-demo","private":true,"scripts":{"demo":"node scripts/demo.mjs"},"type":"module"}
